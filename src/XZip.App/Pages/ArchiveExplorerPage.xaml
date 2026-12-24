@@ -29,6 +29,9 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
@@ -50,27 +53,54 @@
                 </StackPanel>
             </Button>
 
-            <AppBarSeparator Grid.Column="2"
-                             Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}" />
+            <Button Grid.Column="2"
+                    Click="AddFiles_Click"
+                    Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE710;" />
+                    <TextBlock x:Uid="ArchiveExplorer_AddFilesText" />
+                </StackPanel>
+            </Button>
 
             <Button Grid.Column="3"
+                    Click="DeleteSelected_Click"
+                    Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE74D;" />
+                    <TextBlock x:Uid="ArchiveExplorer_DeleteText" />
+                </StackPanel>
+            </Button>
+
+            <Button Grid.Column="4"
+                    Click="TestArchive_Click"
+                    Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="&#xE9D5;" />
+                    <TextBlock x:Uid="ArchiveExplorer_TestText" />
+                </StackPanel>
+            </Button>
+
+            <AppBarSeparator Grid.Column="5"
+                             Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}" />
+
+            <Button Grid.Column="6"
                     Click="GoUp_Click"
                     Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}"
                     x:Uid="ArchiveExplorer_GoUpButton">
                 <FontIcon Glyph="&#xE74A;" />
             </Button>
 
-            <BreadcrumbBar Grid.Column="4"
+            <BreadcrumbBar Grid.Column="7"
                            VerticalAlignment="Center"
                            Margin="6,0,0,0"
                            ItemsSource="{x:Bind ViewModel.Breadcrumbs}"
                            ItemClicked="Breadcrumb_Clicked"
                            Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}" />
 
-            <AutoSuggestBox Grid.Column="6"
+            <AutoSuggestBox Grid.Column="9"
                             QueryIcon="Find"
                             x:Uid="ArchiveExplorer_SearchBox"
-                            Width="240"
+                            Width="220"
                             Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}" />
         </Grid>
@@ -116,8 +146,57 @@
             </Grid>
 
             <!-- Loaded archive view -->
-            <Grid Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}">
-                <ListView
+            <Grid Visibility="{x:Bind ViewModel.ArchivePath, Mode=OneWay, Converter={StaticResource NotEmptyToVisible}}"
+                  AllowDrop="True"
+                  Drop="Archive_Drop"
+                  DragOver="Archive_DragOver">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Clickable Sorting Column Header Bar -->
+                <Grid Grid.Row="0" Padding="12,6" ColumnSpacing="12"
+                      Background="{ThemeResource SubtleFillColorTransparentBrush}"
+                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                      BorderThickness="0,0,0,1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="100" />
+                        <ColumnDefinition Width="80" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="150" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="1" Tag="Name" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderName" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                    <Button Grid.Column="2" Tag="Size" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderSize" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                    <Button Grid.Column="3" Tag="Compressed" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderCompressed" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                    <Button Grid.Column="4" Tag="Ratio" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderRatio" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                    <Button Grid.Column="5" Tag="Crc32" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderCrc32" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                    <Button Grid.Column="6" Tag="Modified" Click="Header_Click"
+                            HorizontalAlignment="Left" Style="{StaticResource TextBlockButtonStyle}">
+                        <TextBlock x:Uid="ArchiveExplorer_HeaderModified" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                    </Button>
+                </Grid>
+
+                <ListView Grid.Row="1"
                           x:Name="EntriesList"
                           ItemsSource="{x:Bind ViewModel.VisibleEntries, Mode=OneWay}"
                           SelectionMode="Extended"
@@ -126,16 +205,38 @@
                           CanDragItems="True"
                           DragItemsStarting="Entries_DragItemsStarting"
                           IsItemClickEnabled="True">
+                    <ListView.ContextFlyout>
+                        <MenuFlyout>
+                            <MenuFlyoutItem x:Uid="ArchiveExplorer_ContextMenu_Open" Click="ContextOpen_Click">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="ArchiveExplorer_ContextMenu_Extract" Click="ExtractSelected_Click">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7B8;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="ArchiveExplorer_ContextMenu_Delete" Click="DeleteSelected_Click">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE74D;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Uid="ArchiveExplorer_ContextMenu_CopyPath" Click="ContextCopyPath_Click">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <MenuFlyoutItem x:Uid="ArchiveExplorer_ContextMenu_Properties" Click="ContextProperties_Click">
+                                <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                        </MenuFlyout>
+                    </ListView.ContextFlyout>
+
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ArchiveEntryViewModel">
                             <Grid Padding="0,4" ColumnSpacing="12">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="20" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="150" />
                                 </Grid.ColumnDefinitions>
                                 <FontIcon Grid.Column="0"
                                           Glyph="{x:Bind IconGlyph}"
@@ -158,36 +259,22 @@
                                            VerticalAlignment="Center"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Grid.Column="5"
+                                           Text="{x:Bind Crc32Text}"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Consolas"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Column="6"
                                            Text="{x:Bind ModifiedText}"
                                            VerticalAlignment="Center"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
-
-                    <ListView.HeaderTemplate>
-                        <DataTemplate>
-                            <Grid Padding="12,8" ColumnSpacing="12"
-                                  Background="{ThemeResource SubtleFillColorTransparentBrush}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="160" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock x:Uid="ArchiveExplorer_HeaderName" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
-                                <TextBlock x:Uid="ArchiveExplorer_HeaderSize" Grid.Column="2" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
-                                <TextBlock x:Uid="ArchiveExplorer_HeaderCompressed" Grid.Column="3" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
-                                <TextBlock x:Uid="ArchiveExplorer_HeaderRatio" Grid.Column="4" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
-                                <TextBlock x:Uid="ArchiveExplorer_HeaderModified" Grid.Column="5" Style="{StaticResource CaptionTextBlockStyle}" Opacity="0.6" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.HeaderTemplate>
                 </ListView>
 
-                <Button HorizontalAlignment="Center"
+                <!-- Floating Extract Selected bar -->
+                <Button Grid.Row="1"
+                        HorizontalAlignment="Center"
                         VerticalAlignment="Bottom"
                         Margin="0,0,0,20"
                         Style="{StaticResource AccentButtonStyle}"
@@ -200,6 +287,7 @@
                 </Button>
             </Grid>
 
+            <!-- Password prompt overlay -->
             <Border Background="#80000000"
                     CornerRadius="12"
                     Padding="0"

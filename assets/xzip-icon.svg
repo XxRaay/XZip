@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Gradients -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141824" />
+      <stop offset="50%" stop-color="#0f121d" />
+      <stop offset="100%" stop-color="#07090e" />
+    </linearGradient>
+
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f2fe" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#4facfe" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#7928ca" stop-opacity="0.6" />
+    </linearGradient>
+
+    <!-- Wing Gradients -->
+    <linearGradient id="cyanWing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38ef7d" />
+      <stop offset="30%" stop-color="#11998e" />
+      <stop offset="70%" stop-color="#00f2fe" />
+      <stop offset="100%" stop-color="#4facfe" />
+    </linearGradient>
+
+    <linearGradient id="blueWing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00c6ff" />
+      <stop offset="50%" stop-color="#0072ff" />
+      <stop offset="100%" stop-color="#4a00e0" />
+    </linearGradient>
+
+    <linearGradient id="violetWing" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff007f" />
+      <stop offset="50%" stop-color="#7928ca" />
+      <stop offset="100%" stop-color="#2a0845" />
+    </linearGradient>
+
+    <linearGradient id="zipperGold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff2a3" />
+      <stop offset="40%" stop-color="#ffd200" />
+      <stop offset="100%" stop-color="#f7971e" />
+    </linearGradient>
+
+    <linearGradient id="zipperSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#cbd5e1" />
+      <stop offset="100%" stop-color="#64748b" />
+    </linearGradient>
+
+    <!-- Glow / Shadows -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.65" />
+    </filter>
+
+    <filter id="coreShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.8" />
+    </filter>
+  </defs>
+
+  <!-- Squircle Base with Soft Shadow -->
+  <g filter="url(#softShadow)">
+    <rect x="10" y="10" width="492" height="492" rx="108" ry="108" fill="url(#bgGrad)" />
+    <!-- Border Stroke -->
+    <rect x="10" y="10" width="492" height="492" rx="108" ry="108" fill="none" stroke="url(#borderGrad)" stroke-width="3.5" />
+  </g>
+
+  <!-- Ambient background glow inside squircle -->
+  <circle cx="256" cy="230" r="140" fill="#0072ff" opacity="0.18" filter="url(#glow)" />
+  <circle cx="256" cy="290" r="100" fill="#7928ca" opacity="0.14" filter="url(#glow)" />
+
+  <!-- The "X" Geometry with Folded Archive Layers -->
+  <g filter="url(#coreShadow)">
+    <!-- Top-Left to Center Wing -->
+    <path d="M 112 120 C 112 120, 160 110, 210 170 L 256 226 L 202 290 C 150 240, 120 180, 112 120 Z"
+          fill="url(#blueWing)" opacity="0.95" />
+
+    <!-- Bottom-Right to Center Wing -->
+    <path d="M 400 392 C 400 392, 352 402, 302 342 L 256 286 L 310 222 C 362 272, 392 332, 400 392 Z"
+          fill="url(#blueWing)" opacity="0.95" />
+
+    <!-- Top-Right to Center Wing -->
+    <path d="M 400 120 C 400 120, 352 110, 302 170 L 256 226 L 310 290 C 362 240, 392 180, 400 120 Z"
+          fill="url(#violetWing)" opacity="0.95" />
+
+    <!-- Bottom-Left to Center Wing -->
+    <path d="M 112 392 C 112 392, 160 402, 210 342 L 256 286 L 202 222 C 150 272, 120 332, 112 392 Z"
+          fill="url(#cyanWing)" opacity="0.95" />
+  </g>
+
+  <!-- Central Dynamic "X" Sharp Ribbons -->
+  <g filter="url(#glow)">
+    <!-- Diagonal 1: NW to SE -->
+    <path d="M 136 128 L 192 128 L 376 384 L 320 384 Z" fill="url(#cyanWing)" />
+    <!-- Diagonal 2: NE to SW -->
+    <path d="M 376 128 L 320 128 L 136 384 L 192 384 Z" fill="url(#violetWing)" />
+  </g>
+
+  <!-- Zipper Track (Vertical Down the Center Axis) -->
+  <g filter="url(#coreShadow)">
+    <!-- Track background slit -->
+    <rect x="250" y="80" width="12" height="352" rx="6" fill="#06080d" />
+
+    <!-- Zipper Teeth (Left & Right Interlocking) -->
+    <!-- Left teeth -->
+    <rect x="238" y="100" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="124" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="148" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="172" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="196" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="220" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="244" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="268" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="292" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="316" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="340" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="364" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="238" y="388" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+
+    <!-- Right teeth -->
+    <rect x="260" y="112" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="136" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="160" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="184" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="208" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="232" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="256" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="280" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="304" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="328" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="352" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="376" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+    <rect x="260" y="400" width="14" height="7" rx="2" fill="url(#zipperSilver)" />
+
+    <!-- Master Zipper Slider (Central Fastener) -->
+    <!-- Slider Head -->
+    <path d="M 236 210 L 276 210 L 282 254 L 230 254 Z"
+          fill="url(#zipperGold)" stroke="#ffd700" stroke-width="1.5" />
+    <!-- Slider Neck -->
+    <rect x="246" y="254" width="20" height="20" rx="3" fill="#e67e22" />
+
+    <!-- Pull Tab (Suspended loop) -->
+    <path d="M 242 270 L 270 270 L 276 340 C 276 350, 236 350, 236 340 Z"
+          fill="url(#zipperGold)" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.5" />
+
+    <!-- Hole inside pull tab -->
+    <rect x="250" y="296" width="12" height="24" rx="6" fill="#141824" />
+  </g>
+
+  <!-- Top Glass Sheen / Reflection Arc -->
+  <path d="M 10 118 C 10 59, 59 10, 118 10 L 394 10 C 453 10, 502 59, 502 118 C 502 118, 394 200, 256 200 C 118 200, 10 118, 10 118 Z"
+        fill="#ffffff" opacity="0.06" />
+</svg>

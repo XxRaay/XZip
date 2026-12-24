@@ -58,12 +58,15 @@ public partial class CreateArchiveViewModel : ObservableObject
     public bool IsIdle => !IsBusy;
     public bool HasItems => ItemCount > 0;
     public bool IsZipFormat => Format == ArchiveFormat.Zip;
+    public bool SupportsEncryption => Format is ArchiveFormat.Zip or ArchiveFormat.SevenZip or ArchiveFormat.Rar;
 
     public ObservableCollection<string> SourcePaths { get; } = new();
 
     public IReadOnlyList<ArchiveFormat> AvailableFormats => new[]
     {
         ArchiveFormat.Zip,
+        ArchiveFormat.SevenZip,
+        ArchiveFormat.Rar,
         ArchiveFormat.Tar,
         ArchiveFormat.TarGz,
         ArchiveFormat.TarBz2,
@@ -135,8 +138,8 @@ public partial class CreateArchiveViewModel : ObservableObject
                 Format = Format,
                 CompressionLevel = CompressionLevel,
                 MaxDegreeOfParallelism = MaxParallelism,
-                Password = IsZipFormat && !string.IsNullOrWhiteSpace(Password) ? Password : null,
-                UseAesEncryption = IsZipFormat && !string.IsNullOrWhiteSpace(Password) && UseAesEncryption,
+                Password = SupportsEncryption && !string.IsNullOrWhiteSpace(Password) ? Password : null,
+                UseAesEncryption = SupportsEncryption && !string.IsNullOrWhiteSpace(Password) && UseAesEncryption,
             }, progress, ct);
         }
         finally
@@ -153,7 +156,8 @@ public partial class CreateArchiveViewModel : ObservableObject
     partial void OnFormatChanged(ArchiveFormat value)
     {
         OnPropertyChanged(nameof(IsZipFormat));
-        if (!IsZipFormat)
+        OnPropertyChanged(nameof(SupportsEncryption));
+        if (!SupportsEncryption)
         {
             Password = null;
         }
@@ -161,7 +165,7 @@ public partial class CreateArchiveViewModel : ObservableObject
 
     private static ArchiveFormat NormalizeWritableFormat(ArchiveFormat value) => value switch
     {
-        ArchiveFormat.Zip or ArchiveFormat.Tar or ArchiveFormat.TarGz or ArchiveFormat.TarBz2 => value,
+        ArchiveFormat.Zip or ArchiveFormat.SevenZip or ArchiveFormat.Rar or ArchiveFormat.Tar or ArchiveFormat.TarGz or ArchiveFormat.TarBz2 => value,
         _ => ArchiveFormat.Zip,
     };
 

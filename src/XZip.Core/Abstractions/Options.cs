@@ -20,6 +20,60 @@ public sealed class ExtractOptions
     public Func<ArchiveEntry, bool>? Filter { get; init; }
 
     public string? Password { get; init; }
+
+    public PauseTokenSource? Pause { get; init; }
+}
+
+public sealed class PauseTokenSource : IDisposable
+{
+    private readonly ManualResetEventSlim _gate = new(initialState: true);
+    private readonly object _lock = new();
+    private DateTime? _pausedAtUtc;
+    private TimeSpan _totalPaused;
+
+    public bool IsPaused => !_gate.IsSet;
+
+    public TimeSpan TotalPausedDuration
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _pausedAtUtc is { } p
+                    ? _totalPaused + (DateTime.UtcNow - p)
+                    : _totalPaused;
+            }
+        }
+    }
+
+    public void Pause()
+    {
+        lock (_lock)
+        {
+            if (_pausedAtUtc is null)
+            {
+                _pausedAtUtc = DateTime.UtcNow;
+                _gate.Reset();
+            }
+        }
+    }
+
+    public void Resume()
+    {
+        lock (_lock)
+        {
+            if (_pausedAtUtc is { } p)
+            {
+                _totalPaused += DateTime.UtcNow - p;
+                _pausedAtUtc = null;
+                _gate.Set();
+            }
+        }
+    }
+
+    public void WaitIfPaused(CancellationToken ct = default) => _gate.Wait(ct);
+
+    public void Dispose() => _gate.Dispose();
 }
 
 public sealed class CreateOptions
@@ -35,6 +89,8 @@ public sealed class CreateOptions
 
     /// <summary>Maximum parallelism for formats that support per-entry parallel compression.</summary>
     public int MaxDegreeOfParallelism { get; init; } = Environment.ProcessorCount;
+
+    public PauseTokenSource? Pause { get; init; }
 }
 
 /// <summary>

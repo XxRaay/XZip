@@ -85,6 +85,7 @@
 {0}</value></data>
   <data name="Dialog_ExtractDone_Selected_Message"><value>Выбранные элементы извлечены в:
 {0}</value></data>
+  <data name="Dialog_OpenFolder"><value>Открыть папку</value></data>
   <data name="Dialog_ExtractError_Title"><value>Ошибка распаковки</value></data>
   <data name="MainWindow.Title"><value>XZip</value></data>
   <data name="MainWindow_AppTitle.Text"><value>XZip</value></data>
@@ -154,6 +155,37 @@
   <data name="Preview_ImageTooLarge"><value>Изображение слишком большое ({0})</value></data>
   <data name="Preview_BinaryHead"><value>Двоичный файл — показаны первые {0}</value></data>
   <data name="Status_ItemsSummary"><value>{0} элементов · {1}</value></data>
+  <data name="ArchiveExplorer_AddFilesText.Text"><value>Добавить</value></data>
+  <data name="ArchiveExplorer_DeleteText.Text"><value>Удалить</value></data>
+  <data name="ArchiveExplorer_TestText.Text"><value>Проверить</value></data>
+  <data name="ArchiveExplorer_HeaderCrc32.Text"><value>CRC32</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Open.Text"><value>Открыть</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Extract.Text"><value>Извлечь…</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Delete.Text"><value>Удалить</value></data>
+  <data name="ArchiveExplorer_ContextMenu_CopyPath.Text"><value>Копировать путь</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Properties.Text"><value>Свойства и CRC32</value></data>
+  <data name="Dialog_Delete_Title"><value>Удаление файлов</value></data>
+  <data name="Dialog_Delete_Message"><value>Удалить выбранные элементы ({0}) из архива?</value></data>
+  <data name="Dialog_Test_Title"><value>Проверка архива</value></data>
+  <data name="Dialog_Test_Success"><value>Проверка успешно пройдена! Все {0} элементов целы, контрольные суммы совпадают.</value></data>
+  <data name="Dialog_Test_Failed"><value>При проверке обнаружены ошибки ({0}):\n{1}</value></data>
+  <data name="Dialog_FileModified_Title"><value>Файл изменён</value></data>
+  <data name="Dialog_FileModified_Message"><value>Файл «{0}» был изменён во внешней программе. Обновить его в архиве?</value></data>
+  <data name="Dialog_UpdateArchive"><value>Обновить</value></data>
+  <data name="Dialog_Yes"><value>Да</value></data>
+  <data name="Dialog_No"><value>Нет</value></data>
   <data name="Dialog_Ok"><value>OK</value></data>
   <data name="Dialog_Cancel"><value>Отмена</value></data>
+  <data name="ExtractWindow_Title"><value>Распаковка архива</value></data>
+  <data name="ExtractWindow_DestinationPrefix"><value>В папку: {0}</value></data>
+  <data name="ExtractWindow_Preparing"><value>Подготовка…</value></data>
+  <data name="ExtractWindow_Paused"><value>Пауза</value></data>
+  <data name="ExtractWindow_PauseButton"><value>Пауза</value></data>
+  <data name="ExtractWindow_ResumeButton"><value>Продолжить</value></data>
+  <data name="ExtractWindow_Done"><value>Готово</value></data>
+  <data name="ExtractWindow_ItemsStat"><value>Файлы: {0} / {1}</value></data>
+  <data name="ExtractWindow_SpeedStat"><value>Скорость: {0}/с</value></data>
+  <data name="ExtractWindow_EtaStat"><value>Осталось: {0}</value></data>
+  <data name="ExtractWindow_PasswordRequired"><value>Архив защищён паролем. Введите пароль:</value></data>
+  <data name="ExtractWindow_UnlockButton"><value>Продолжить</value></data>
 </root>

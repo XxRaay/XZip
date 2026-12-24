@@ -68,7 +68,7 @@
                         </Button>
                         <Button Grid.Column="2" Click="AddFolder_Click">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8B7;" />
+                                <FontIcon Glyph="&#xE838;" />
                                 <TextBlock x:Uid="Create_AddFolderText" />
                             </StackPanel>
                         </Button>
@@ -170,7 +170,7 @@
                       Grid.Column="0"
                       Grid.ColumnSpan="3"
                       ColumnSpacing="12"
-                      Visibility="{x:Bind ViewModel.IsZipFormat, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                      Visibility="{x:Bind ViewModel.SupportsEncryption, Mode=OneWay, Converter={StaticResource BoolToVis}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

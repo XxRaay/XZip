@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version override (e.g. 0.3.1). Defaults to Version from Directory.Build.props'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish XZip-Setup.exe
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $version = ""
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = "${{ github.ref_name }}".TrimStart("v", "V")
+          }
+          if (-not $version) {
+            [xml]$props = Get-Content (Join-Path $PWD "Directory.Build.props")
+            $version = [string]$props.Project.PropertyGroup.Version
+          }
+          if ("${{ inputs.version }}") {
+            $version = "${{ inputs.version }}".TrimStart("v", "V")
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+') {
+            throw "Resolved version '$version' is not semver-like (x.y.z)"
+          }
+          "version=$version" | Add-Content -Path $env:GITHUB_OUTPUT
+          "tag=v$version" | Add-Content -Path $env:GITHUB_OUTPUT
+          Write-Host "Building XZip $version (tag v$version)"
+
+      - name: Run core tests
+        run: dotnet test tests/XZip.Core.Tests/XZip.Core.Tests.csproj -c Release
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1 -Version "${{ steps.version.outputs.version }}"
+
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = "installer/output/XZip-Setup-${{ steps.version.outputs.version }}.exe"
+          if (-not (Test-Path $installer)) { throw "Installer not found: $installer" }
+          $size = [math]::Round((Get-Item $installer).Length / 1MB, 1)
+          Write-Host "$installer ($size MB)"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = "${{ steps.version.outputs.tag }}"
+          $version = "${{ steps.version.outputs.version }}"
+          $installer = "installer/output/XZip-Setup-$version.exe"
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; uploading installer with --clobber"
+            gh release upload $tag $installer --clobber
+          } else {
+            gh release create $tag $installer `
+              --title "XZip $version" `
+              --generate-notes `
+              --target "${{ github.sha }}"
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Failed to publish GitHub Release $tag" }

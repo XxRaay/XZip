@@ -161,6 +161,8 @@ internal static class Program
     private static ArchiveFormat OutputFormat(string outputPath)
     {
         var lower = outputPath.ToLowerInvariant();
+        if (lower.EndsWith(".7z")) return ArchiveFormat.SevenZip;
+        if (lower.EndsWith(".rar")) return ArchiveFormat.Rar;
         if (lower.EndsWith(".tar.gz") || lower.EndsWith(".tgz")) return ArchiveFormat.TarGz;
         if (lower.EndsWith(".tar.bz2") || lower.EndsWith(".tbz2") || lower.EndsWith(".tbz")) return ArchiveFormat.TarBz2;
         if (lower.EndsWith(".tar")) return ArchiveFormat.Tar;

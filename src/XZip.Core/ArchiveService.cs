@@ -69,10 +69,10 @@ public sealed class ArchiveService
     /// Convenience overload: extract all entries to <paramref name="destination"/> with default options.
     /// </summary>
     public async Task ExtractAllAsync(string archivePath, string destination, string? password = null,
-        IProgress<ArchiveProgress>? progress = null, CancellationToken ct = default)
+        IProgress<ArchiveProgress>? progress = null, CancellationToken ct = default, PauseTokenSource? pause = null)
     {
         await using var handle = await OpenAsync(archivePath, password, ct).ConfigureAwait(false);
-        await ExtractAsync(handle, destination, new ExtractOptions { Password = password }, progress, ct).ConfigureAwait(false);
+        await ExtractAsync(handle, destination, new ExtractOptions { Password = password, Pause = pause }, progress, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -102,5 +102,47 @@ public sealed class ArchiveService
         }
 
         return CreateAsync(outputPath, items, opts, progress, ct);
+    }
+
+    public Task DeleteEntriesAsync(ArchiveHandle handle, IReadOnlyList<string> entryKeys, CancellationToken ct = default)
+        => NativeToolRunner.DeleteEntriesAsync(handle.Path, handle.Format, entryKeys, ct);
+
+    public Task AddFilesAsync(ArchiveHandle handle, IReadOnlyList<SourceItem> items, CancellationToken ct = default)
+        => NativeToolRunner.AddFilesToArchiveAsync(handle.Path, handle.Format, items, ct);
+
+    public async Task<ArchiveTestResult> TestArchiveAsync(ArchiveHandle handle, CancellationToken ct = default)
+    {
+        var errors = new List<string>();
+        int count = 0;
+        long bytes = 0;
+        var buffer = new byte[65536];
+
+        await foreach (var entry in EnumerateAsync(handle, ct).ConfigureAwait(false))
+        {
+            ct.ThrowIfCancellationRequested();
+            count++;
+            if (entry.IsDirectory) continue;
+
+            try
+            {
+                await using var stream = await OpenEntryAsync(handle, entry, ct).ConfigureAwait(false);
+                int read;
+                while ((read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct).ConfigureAwait(false)) > 0)
+                {
+                    bytes += read;
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"{entry.Key}: {ex.Message}");
+            }
+        }
+
+        return new ArchiveTestResult
+        {
+            TotalEntries = count,
+            TotalBytes = bytes,
+            Errors = errors,
+        };
     }
 }

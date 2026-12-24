@@ -27,6 +27,19 @@ public sealed partial class CreateArchivePage : Page
         InitializeComponent();
     }
 
+    protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        if (e.Parameter is string path && (File.Exists(path) || Directory.Exists(path)))
+        {
+            ViewModel.AddPaths(new[] { path });
+        }
+        else if (e.Parameter is IEnumerable<string> paths)
+        {
+            ViewModel.AddPaths(paths);
+        }
+    }
+
     private async void DropZone_Drop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;

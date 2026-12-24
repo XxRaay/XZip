@@ -76,7 +76,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
         var archive = (ZipArchive)handle.State;
         var entries = archive.Entries.ToList();
 
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         var totalBytes = entries.Where(e => !e.IsDirectory).Sum(e => Math.Max(e.Size, 0));
         tracker.SetTotal(totalBytes, entries.Count);
 
@@ -87,6 +87,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                options.Pause?.WaitIfPaused(cancellationToken);
 
                 if (options.Filter is not null)
                 {
@@ -136,6 +137,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
                     while ((n = inStream.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        options.Pause?.WaitIfPaused(cancellationToken);
                         outFile.Write(buffer, 0, n);
                         tracker.AddBytes(n);
                     }
@@ -167,7 +169,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
 
         if (options.MaxDegreeOfParallelism > 1 && items.Count(i => !i.IsDirectory) > 1)
         {
-            var tracker = new ProgressTracker(progress);
+            var tracker = new ProgressTracker(progress, pause: options.Pause);
             tracker.SetTotal(items.Where(i => !i.IsDirectory).Sum(i => i.Size), items.Count);
             return Task.Run(() => ParallelZipPipeline.RunAsync(outputPath, items, options, tracker, cancellationToken), cancellationToken);
         }
@@ -181,7 +183,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         tracker.SetTotal(items.Where(i => !i.IsDirectory).Sum(i => i.Size), items.Count);
 
         return Task.Run(() =>
@@ -222,7 +224,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         tracker.SetTotal(items.Where(i => !i.IsDirectory).Sum(i => i.Size), items.Count);
 
         return Task.Run(() =>
@@ -292,7 +294,7 @@ public sealed class ZipArchiveProvider : IArchiveProvider
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         tracker.SetTotal(items.Where(i => !i.IsDirectory).Sum(i => i.Size), items.Count);
 
         return Task.Run(async () =>

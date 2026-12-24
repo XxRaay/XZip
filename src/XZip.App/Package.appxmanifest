@@ -11,7 +11,7 @@
     xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
     IgnorableNamespaces="uap rescap com desktop desktop4 desktop5">
 
-  <Identity Name="XZip" Publisher="CN=XZip" Version="0.1.0.0" />
+  <Identity Name="XZip" Publisher="CN=XZip" Version="0.3.0.0" />
 
   <mp:PhoneIdentity xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
                     PhoneProductId="3e5b8c12-1b4d-4a77-9a78-3f0b2d8b9c00"
@@ -78,55 +78,49 @@
         <com:Extension Category="windows.comServer">
           <com:ComServer>
             <com:SurrogateServer DisplayName="XZip Shell Extension">
+              <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
               <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
               <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
               <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C14" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
               <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
+              <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C16" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
+              <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C17" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
+              <com:Class Id="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C18" Path="XZip.ShellExt.dll" ThreadingModel="STA" />
             </com:SurrogateServer>
           </com:ComServer>
         </com:Extension>
 
-        <!-- Modern File Explorer context menu (Windows 11) -->
+        <!-- Context menu with cascading submenu (Windows 10 / 11) -->
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
             <desktop4:ItemType Type=".zip">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
-              <desktop4:Verb Id="XZipExtractTo"   Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" />
-              <desktop4:Verb Id="XZipOpenIn"      Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".7z">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
-              <desktop4:Verb Id="XZipExtractTo"   Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" />
-              <desktop4:Verb Id="XZipOpenIn"      Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".rar">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
-              <desktop4:Verb Id="XZipExtractTo"   Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" />
-              <desktop4:Verb Id="XZipOpenIn"      Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".tar">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
-              <desktop4:Verb Id="XZipExtractTo"   Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" />
-              <desktop4:Verb Id="XZipOpenIn"      Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".tgz">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
-              <desktop4:Verb Id="XZipExtractTo"   Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C13" />
-              <desktop4:Verb Id="XZipOpenIn"      Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C15" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".gz">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
             <desktop4:ItemType Type=".bz2">
-              <desktop4:Verb Id="XZipExtractHere" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C12" />
+              <desktop4:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop4:ItemType>
 
-            <!-- Generic "Add to archive" for any file or folder. -->
+            <!-- Cascading XZip menu for all files and folders -->
             <desktop5:ItemType Type="*">
-              <desktop5:Verb Id="XZipAddToArchive" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C14" />
+              <desktop5:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop5:ItemType>
             <desktop5:ItemType Type="Directory">
-              <desktop5:Verb Id="XZipAddToArchive" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C14" />
+              <desktop5:Verb Id="XZipMenu" Clsid="3E5B8C12-1B4D-4A77-9A78-3F0B2D8B9C10" />
             </desktop5:ItemType>
           </desktop4:FileExplorerContextMenus>
         </desktop4:Extension>

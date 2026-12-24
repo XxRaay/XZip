@@ -15,7 +15,7 @@ namespace XZip.Core.Providers;
 /// </summary>
 public sealed class SevenZipArchiveProvider : IArchiveProvider
 {
-    public IReadOnlyCollection<ArchiveFormat> WritableFormats { get; } = Array.Empty<ArchiveFormat>();
+    public IReadOnlyCollection<ArchiveFormat> WritableFormats { get; } = new[] { ArchiveFormat.SevenZip };
 
     public bool CanRead(string path) => Probe(path) == ArchiveFormat.SevenZip;
 
@@ -54,6 +54,10 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
     {
         cancellationToken.ThrowIfCancellationRequested();
         var e = (SevenZipArchiveEntry)entry.Token;
+        if (e.Size == 0)
+        {
+            return Task.FromResult<Stream>(Stream.Null);
+        }
         return Task.FromResult(e.OpenEntryStream());
     }
 
@@ -66,7 +70,7 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
     {
         var archive = (SevenZipArchive)handle.State;
         var entries = archive.Entries.ToList();
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         var totalBytes = entries.Where(e => !e.IsDirectory).Sum(e => Math.Max(e.Size, 0));
         tracker.SetTotal(totalBytes, entries.Count);
 
@@ -74,12 +78,16 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
         {
             Directory.CreateDirectory(destinationDirectory);
 
-            foreach (var entry in entries)
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (options.Filter is not null)
+                options.Pause?.WaitIfPaused(cancellationToken);
+
+                var entry = reader.Entry;
+                if (options.Filter is not null && entry is SevenZipArchiveEntry szEntry)
                 {
-                    var mapped = Map(entry);
+                    var mapped = Map(szEntry);
                     if (!options.Filter(mapped)) continue;
                 }
 
@@ -109,14 +117,20 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
                     }
                 }
 
-                using (var inStream = entry.OpenEntryStream())
-                using (var outFile = File.Create(destination))
+                if (entry.Size == 0)
                 {
+                    File.Create(destination).Dispose();
+                }
+                else
+                {
+                    using var inStream = reader.OpenEntryStream();
+                    using var outFile = File.Create(destination);
                     var buffer = new byte[81920];
                     int n;
                     while ((n = inStream.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        options.Pause?.WaitIfPaused(cancellationToken);
                         outFile.Write(buffer, 0, n);
                         tracker.AddBytes(n);
                     }
@@ -140,7 +154,7 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
         CreateOptions options,
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
-        => throw new NotSupportedException("7z creation is not supported by the bundled engine. Use ZIP or TAR.GZ instead.");
+        => NativeToolRunner.Create7zAsync(outputPath, items, options, progress, cancellationToken);
 
     private static ArchiveEntry Map(SevenZipArchiveEntry e) => new()
     {
@@ -148,7 +162,7 @@ public sealed class SevenZipArchiveProvider : IArchiveProvider
         FullPath = e.Key ?? string.Empty,
         Name = Path.GetFileName(e.Key ?? string.Empty),
         IsDirectory = e.IsDirectory,
-        IsEncrypted = e.IsEncrypted,
+        IsEncrypted = e.IsEncrypted && !e.IsDirectory && e.Size > 0,
         Size = e.Size,
         CompressedSize = e.CompressedSize,
         LastModified = e.LastModifiedTime,

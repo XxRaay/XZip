@@ -35,6 +35,8 @@ ARM64/
 [Aa]rtifacts/
 TestResults/
 coverage*
+installer/output/
+installer/publish/
 
 ## NuGet
 *.nupkg

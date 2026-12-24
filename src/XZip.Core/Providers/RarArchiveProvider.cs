@@ -14,7 +14,7 @@ namespace XZip.Core.Providers;
 /// </summary>
 public sealed class RarArchiveProvider : IArchiveProvider
 {
-    public IReadOnlyCollection<ArchiveFormat> WritableFormats { get; } = Array.Empty<ArchiveFormat>();
+    public IReadOnlyCollection<ArchiveFormat> WritableFormats { get; } = new[] { ArchiveFormat.Rar };
 
     public bool CanRead(string path) => Probe(path) == ArchiveFormat.Rar;
 
@@ -65,7 +65,7 @@ public sealed class RarArchiveProvider : IArchiveProvider
     {
         var archive = (RarArchive)handle.State;
         var entries = archive.Entries.ToList();
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         var totalBytes = entries.Where(e => !e.IsDirectory).Sum(e => Math.Max(e.Size, 0));
         tracker.SetTotal(totalBytes, entries.Count);
 
@@ -73,12 +73,16 @@ public sealed class RarArchiveProvider : IArchiveProvider
         {
             Directory.CreateDirectory(destinationDirectory);
 
-            foreach (var entry in entries)
+            using var reader = archive.ExtractAllEntries();
+            while (reader.MoveToNextEntry())
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (options.Filter is not null)
+                options.Pause?.WaitIfPaused(cancellationToken);
+
+                var entry = reader.Entry;
+                if (options.Filter is not null && entry is RarArchiveEntry rarEntry)
                 {
-                    var mapped = Map(entry);
+                    var mapped = Map(rarEntry);
                     if (!options.Filter(mapped)) continue;
                 }
 
@@ -108,7 +112,7 @@ public sealed class RarArchiveProvider : IArchiveProvider
                     }
                 }
 
-                using (var inStream = entry.OpenEntryStream())
+                using (var inStream = reader.OpenEntryStream())
                 using (var outFile = File.Create(destination))
                 {
                     var buffer = new byte[81920];
@@ -116,6 +120,7 @@ public sealed class RarArchiveProvider : IArchiveProvider
                     while ((n = inStream.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        options.Pause?.WaitIfPaused(cancellationToken);
                         outFile.Write(buffer, 0, n);
                         tracker.AddBytes(n);
                     }
@@ -139,7 +144,7 @@ public sealed class RarArchiveProvider : IArchiveProvider
         CreateOptions options,
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
-        => throw new NotSupportedException("RAR creation is not supported by the bundled engine.");
+        => NativeToolRunner.CreateRarAsync(outputPath, items, options, progress, cancellationToken);
 
     private static ArchiveEntry Map(RarArchiveEntry e) => new()
     {

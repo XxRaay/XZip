@@ -15,6 +15,7 @@ internal sealed class ProgressTracker
     private readonly Stopwatch _stopwatch;
     private readonly object _lock = new();
     private readonly TimeSpan _reportEvery;
+    private readonly PauseTokenSource? _pause;
 
     private long _processedBytes;
     private int _processedItems;
@@ -23,11 +24,12 @@ internal sealed class ProgressTracker
     private string _currentItem = string.Empty;
     private DateTime _lastReport = DateTime.MinValue;
 
-    public ProgressTracker(IProgress<ArchiveProgress>? sink, TimeSpan? reportEvery = null)
+    public ProgressTracker(IProgress<ArchiveProgress>? sink, TimeSpan? reportEvery = null, PauseTokenSource? pause = null)
     {
         _sink = sink;
         _stopwatch = Stopwatch.StartNew();
         _reportEvery = reportEvery ?? TimeSpan.FromMilliseconds(80);
+        _pause = pause;
     }
 
     public TimeSpan ReportEvery => _reportEvery;
@@ -76,7 +78,8 @@ internal sealed class ProgressTracker
             if (!force && now - _lastReport < _reportEvery) return;
             _lastReport = now;
 
-            var elapsed = _stopwatch.Elapsed;
+            var elapsed = _stopwatch.Elapsed - (_pause?.TotalPausedDuration ?? TimeSpan.Zero);
+            if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
             var seconds = elapsed.TotalSeconds;
             var bps = seconds > 0 ? _processedBytes / seconds : 0;
 

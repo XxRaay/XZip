@@ -7,7 +7,6 @@
     <RootNamespace>XZip.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>x86;x64;ARM64</Platforms>
-    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -42,29 +41,11 @@
     <Content Include="Assets\**\*.*" />
   </ItemGroup>
 
-  <!-- External binaries required by shell integration -->
-  <ItemGroup Condition="'$(Configuration)'=='Release' and '$(Platform)'=='x64'">
-    <Content Include="..\XZip.Helper\bin\Release\net8.0\xzip-helper.exe">
-      <Link>xzip-helper.exe</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\XZip.Helper\bin\Release\net8.0\xzip-helper.dll">
-      <Link>xzip-helper.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\XZip.Helper\bin\Release\net8.0\xzip-helper.deps.json">
-      <Link>xzip-helper.deps.json</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\XZip.Helper\bin\Release\net8.0\xzip-helper.runtimeconfig.json">
-      <Link>xzip-helper.runtimeconfig.json</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="..\XZip.ShellExt\x64\Release\XZip.ShellExt.dll">
-      <Link>XZip.ShellExt.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
+  <!--
+    xzip-helper.exe and XZip.ShellExt.dll are not referenced from managed code:
+    the installer packaging script (scripts/build-installer.ps1) publishes the
+    helper self-contained and places both binaries next to XZip.App.exe.
+  -->
 
   <ItemGroup>
     <Content Include="favicon.ico">

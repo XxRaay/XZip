@@ -110,7 +110,7 @@ public sealed class TarArchiveProvider : IArchiveProvider
     {
         var archive = (TarArchive)handle.State;
         var entries = archive.Entries.ToList();
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         tracker.SetTotal(entries.Where(e => !e.IsDirectory).Sum(e => Math.Max(e.Size, 0)), entries.Count);
 
         return Task.Run(() =>
@@ -120,6 +120,7 @@ public sealed class TarArchiveProvider : IArchiveProvider
             foreach (var entry in entries)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                options.Pause?.WaitIfPaused(cancellationToken);
                 if (options.Filter is not null)
                 {
                     var mapped = Map(entry);
@@ -160,6 +161,7 @@ public sealed class TarArchiveProvider : IArchiveProvider
                     while ((n = inStream.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         cancellationToken.ThrowIfCancellationRequested();
+                        options.Pause?.WaitIfPaused(cancellationToken);
                         outFile.Write(buffer, 0, n);
                         tracker.AddBytes(n);
                     }
@@ -184,7 +186,7 @@ public sealed class TarArchiveProvider : IArchiveProvider
         IProgress<ArchiveProgress>? progress,
         CancellationToken cancellationToken)
     {
-        var tracker = new ProgressTracker(progress);
+        var tracker = new ProgressTracker(progress, pause: options.Pause);
         tracker.SetTotal(items.Where(i => !i.IsDirectory).Sum(i => i.Size), items.Count);
 
         return Task.Run(() =>

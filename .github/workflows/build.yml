@@ -43,14 +43,9 @@ jobs:
           name: core-test-results
           path: '**/TestResults/*.trx'
 
-  app:
-    name: App (WinUI 3 build)
+  installer:
+    name: App + ShellExt + EXE installer (x64)
     runs-on: windows-latest
-
-    strategy:
-      matrix:
-        platform: [x64]
-        configuration: [Release]
 
     steps:
       - uses: actions/checkout@v4
@@ -64,8 +59,24 @@ jobs:
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v2
 
-      - name: Restore App
-        run: msbuild src/XZip.App/XZip.App.csproj -t:Restore -p:Configuration=${{ matrix.configuration }} -p:Platform=${{ matrix.platform }}
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+            "C:\Program Files\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress
+          }
 
-      - name: Build App
-        run: msbuild src/XZip.App/XZip.App.csproj -p:Configuration=${{ matrix.configuration }} -p:Platform=${{ matrix.platform }} -p:WindowsPackageType=None
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build-installer.ps1
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XZip-Setup
+          path: installer/output/XZip-Setup-*.exe
+          if-no-files-found: error

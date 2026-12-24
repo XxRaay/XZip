@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
-using Windows.Globalization;
 
 using XZip.App.Services;
 using XZip.App.Pages;
@@ -23,29 +22,75 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
-        Services = ConfigureServices();
-        UnhandledException += OnUnhandledException;
+        try
+        {
+            Services = ConfigureServices();
+            ApplyLanguageFromSettings();
+            InitializeComponent();
+            UnhandledException += OnUnhandledException;
+        }
+        catch (Exception ex)
+        {
+            WriteCrashLog("App ctor", ex);
+            throw;
+        }
+    }
+
+    internal static void WriteCrashLog(string stage, Exception? ex)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "XZip", "logs");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "crash.log"),
+                $"[{DateTime.Now:O}] {stage}: {ex}\r\n");
+        }
+        catch
+        {
+            // Logging must never crash the app.
+        }
     }
 
     public Window MainWindow => _mainWindow ?? throw new InvalidOperationException("MainWindow not yet created.");
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
-        ApplyLanguageFromSettings();
-        var launchPath = TryGetArchivePathFromActivation() ?? TryGetArchivePathFromLaunchArgs(args.Arguments);
-        EnsureWindowAndActivate(launchPath);
+        try
+        {
+            _ = Services.GetRequiredService<ITempFileService>().CleanUpTempFilesAsync(TimeSpan.FromHours(1));
+            var launchTarget = TryGetTargetFromActivation() ?? TryGetTargetFromLaunchArgs(args.Arguments);
+            EnsureWindowAndActivate(launchTarget);
+        }
+        catch (Exception ex)
+        {
+            WriteCrashLog("OnLaunched", ex);
+            throw;
+        }
     }
 
     private static void ApplyLanguageFromSettings()
     {
         var settings = Services.GetRequiredService<ISettingsService>();
-        ApplicationLanguages.PrimaryLanguageOverride = settings.Language switch
+        var language = settings.Language switch
         {
             "ru" => "ru-RU",
             "en" => "en-US",
             _ => string.Empty,
         };
+
+        // WinAppSDK 1.6+ ships an unpackaged-safe override; the legacy
+        // Windows.Globalization API throws in unpackaged WinUI apps.
+        // "system" keeps the Windows display language.
+        if (string.IsNullOrEmpty(language)) return;
+
+        try
+        {
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language;
+        }
+        catch (Exception ex)
+        {
+            WriteCrashLog("ApplyLanguage", ex);
+        }
     }
 
     private static IServiceProvider ConfigureServices()
@@ -57,6 +102,7 @@ public partial class App : Application
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<IFilePickerService, FilePickerService>();
         services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<ITempFileService, TempFileService>();
 
         services.AddSingleton<MainViewModel>();
         services.AddTransient<ArchiveExplorerViewModel>();
@@ -71,12 +117,42 @@ public partial class App : Application
 
     private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
-        // TODO: hook into logging once a logger is wired into DI.
-        System.Diagnostics.Debug.WriteLine($"[XZip] Unhandled exception: {e.Exception}");
+        WriteCrashLog("UnhandledException", e.Exception);
     }
 
-    private void EnsureWindowAndActivate(string? archivePath)
+    private record LaunchTarget(string Action, string Path);
+
+    private void EnsureWindowAndActivate(LaunchTarget? target)
     {
+        if (target is not null &&
+            (string.Equals(target.Action, "extract-here", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(target.Action, "extract-to", StringComparison.OrdinalIgnoreCase)))
+        {
+            var archivePath = target.Path;
+            var parent = Path.GetDirectoryName(Path.GetFullPath(archivePath)) ?? Environment.CurrentDirectory;
+            string dest;
+            if (string.Equals(target.Action, "extract-to", StringComparison.OrdinalIgnoreCase))
+            {
+                var name = Path.GetFileNameWithoutExtension(archivePath);
+                if (name.EndsWith(".tar", StringComparison.OrdinalIgnoreCase)) name = name[..^4];
+                dest = Path.Combine(parent, name);
+            }
+            else
+            {
+                dest = parent;
+            }
+
+            var win = new ExtractionProgressWindow(
+                Services.GetRequiredService<ArchiveService>(),
+                Services.GetRequiredService<ISettingsService>(),
+                archivePath,
+                dest);
+            _mainWindow = win;
+            win.Activate();
+            _windowActivated = true;
+            return;
+        }
+
         _mainWindow ??= Services.GetRequiredService<MainWindow>();
 
         if (!_windowActivated)
@@ -86,9 +162,16 @@ public partial class App : Application
         }
 
         var nav = Services.GetRequiredService<INavigationService>();
-        if (!string.IsNullOrWhiteSpace(archivePath) && File.Exists(archivePath))
+        if (target is not null)
         {
-            nav.NavigateTo(typeof(ArchiveExplorerPage), archivePath);
+            if (string.Equals(target.Action, "create", StringComparison.OrdinalIgnoreCase))
+            {
+                nav.NavigateTo(typeof(CreateArchivePage), target.Path);
+            }
+            else
+            {
+                nav.NavigateTo(typeof(ArchiveExplorerPage), target.Path);
+            }
         }
         else if (nav.CurrentPageType is null)
         {
@@ -96,54 +179,77 @@ public partial class App : Application
         }
     }
 
-    private static string? TryGetArchivePathFromLaunchArgs(string? args)
+    private static LaunchTarget? TryGetTargetFromLaunchArgs(string? args)
     {
-        if (string.IsNullOrWhiteSpace(args)) return null;
-        var trimmed = args.Trim();
+        var candidates = new List<string>();
 
-        // Protocol activation may be forwarded as a launch argument.
-        if (trimmed.StartsWith("xzip://", StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(args))
         {
-            if (Uri.TryCreate(trimmed, UriKind.Absolute, out var protocolUri))
-            {
-                return TryGetArchivePathFromProtocol(protocolUri);
-            }
+            var trimmed = args.Trim();
+            candidates.Add(trimmed.Trim('"'));
+            candidates.AddRange(trimmed.Split('"', StringSplitOptions.RemoveEmptyEntries));
+            candidates.AddRange(trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries));
         }
 
-        // Typical shell launch passes the file path (often quoted).
-        var candidate = trimmed.Trim('"');
-        if (File.Exists(candidate)) return candidate;
+        // Unpackaged WinUI may not forward arguments at all; read the real process command line.
+        candidates.AddRange(Environment.GetCommandLineArgs().Skip(1));
 
-        // Fallback: first quoted token, then first space-separated token.
-        var firstQuotedStart = trimmed.IndexOf('"');
-        if (firstQuotedStart >= 0)
+        foreach (var raw in candidates)
         {
-            var secondQuote = trimmed.IndexOf('"', firstQuotedStart + 1);
-            if (secondQuote > firstQuotedStart)
+            var token = raw.Trim().Trim('"');
+            if (string.IsNullOrWhiteSpace(token)) continue;
+
+            // Protocol activation may be forwarded as a plain launch argument.
+            if (token.StartsWith("xzip://", StringComparison.OrdinalIgnoreCase))
             {
-                var quoted = trimmed.Substring(firstQuotedStart + 1, secondQuote - firstQuotedStart - 1);
-                if (File.Exists(quoted)) return quoted;
+                if (Uri.TryCreate(token, UriKind.Absolute, out var protocolUri))
+                {
+                    var protocolTarget = TryGetTargetFromProtocol(protocolUri);
+                    if (protocolTarget is not null) return protocolTarget;
+                }
+                continue;
             }
-        }
 
-        var firstToken = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-        if (firstToken is not null && File.Exists(firstToken)) return firstToken;
-
-        // Some activation paths are passed via process command line.
-        foreach (var token in Environment.GetCommandLineArgs().Skip(1))
-        {
-            var candidateCmd = token.Trim('"');
-            if (File.Exists(candidateCmd)) return candidateCmd;
+            if (IsLaunchablePath(token))
+                return new LaunchTarget("open", token);
         }
 
         return null;
     }
 
-    private static string? TryGetArchivePathFromProtocol(Uri? uri)
+    /// <summary>
+    /// True for an existing file/folder that is a real launch target. Unpackaged
+    /// WinUI activation often forwards the process path itself as an argument;
+    /// it must not be treated as an archive to open.
+    /// </summary>
+    private static bool IsLaunchablePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (!File.Exists(path) && !Directory.Exists(path)) return false;
+
+        try
+        {
+            var self = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(self) &&
+                string.Equals(Path.GetFullPath(path), Path.GetFullPath(self), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+        catch
+        {
+            // Best effort.
+        }
+
+        return true;
+    }
+
+    private static LaunchTarget? TryGetTargetFromProtocol(Uri? uri)
     {
         if (uri is null) return null;
         if (!string.Equals(uri.Scheme, "xzip", StringComparison.OrdinalIgnoreCase)) return null;
 
+        var action = uri.Host.ToLowerInvariant();
         var query = uri.Query?.TrimStart('?') ?? string.Empty;
         if (string.IsNullOrWhiteSpace(query)) return null;
 
@@ -153,13 +259,13 @@ public partial class App : Application
             if (kv.Length != 2) continue;
             if (!string.Equals(kv[0], "path", StringComparison.OrdinalIgnoreCase)) continue;
             var value = Uri.UnescapeDataString(kv[1]);
-            return File.Exists(value) ? value : null;
+            return (File.Exists(value) || Directory.Exists(value)) ? new LaunchTarget(action, value) : null;
         }
 
         return null;
     }
 
-    private static string? TryGetArchivePathFromActivation()
+    private static LaunchTarget? TryGetTargetFromActivation()
     {
         try
         {
@@ -173,7 +279,7 @@ public partial class App : Application
                 {
                     if (item is Windows.Storage.StorageFile file && File.Exists(file.Path))
                     {
-                        return file.Path;
+                        return new LaunchTarget("open", file.Path);
                     }
                 }
             }
@@ -181,13 +287,13 @@ public partial class App : Application
             if (activated.Kind == ExtendedActivationKind.Protocol &&
                 activated.Data is IProtocolActivatedEventArgs protocolArgs)
             {
-                return TryGetArchivePathFromProtocol(protocolArgs.Uri);
+                return TryGetTargetFromProtocol(protocolArgs.Uri);
             }
 
             if (activated.Kind == ExtendedActivationKind.Launch &&
                 activated.Data is ILaunchActivatedEventArgs launchArgs)
             {
-                return TryGetArchivePathFromLaunchArgs(launchArgs.Arguments);
+                return TryGetTargetFromLaunchArgs(launchArgs.Arguments);
             }
         }
         catch

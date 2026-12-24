@@ -9,7 +9,7 @@ namespace XZip.App.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
-    public sealed record LanguageOption(string Value, string Label);
+    public sealed record Option(string Value, string Label);
 
     private readonly ISettingsService _settings;
     private readonly ResourceLoader _resources = ResourceLoader.GetForViewIndependentUse();
@@ -17,17 +17,17 @@ public partial class SettingsViewModel : ObservableObject
     public SettingsViewModel(ISettingsService settings)
     {
         _settings = settings;
-        _theme = settings.Theme;
-        _backdrop = settings.Backdrop;
+        _theme = NormalizeTheme(settings.Theme);
+        _backdrop = NormalizeBackdrop(settings.Backdrop);
         _defaultFormat = NormalizeWritableFormat(settings.DefaultFormat);
         _language = NormalizeLanguage(settings.Language);
     }
 
     [ObservableProperty]
-    private ElementTheme _theme;
+    private string _theme;
 
     [ObservableProperty]
-    private BackdropKind _backdrop;
+    private string _backdrop;
 
     [ObservableProperty]
     private ArchiveFormat _defaultFormat;
@@ -35,14 +35,18 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private string _language;
 
-    public IReadOnlyList<ElementTheme> Themes { get; } = new[]
+    public IReadOnlyList<Option> Themes => new[]
     {
-        ElementTheme.Default, ElementTheme.Light, ElementTheme.Dark,
+        new Option(nameof(ElementTheme.Default), T("Settings_Theme_System")),
+        new Option(nameof(ElementTheme.Light), T("Settings_Theme_Light")),
+        new Option(nameof(ElementTheme.Dark), T("Settings_Theme_Dark")),
     };
 
-    public IReadOnlyList<BackdropKind> Backdrops { get; } = new[]
+    public IReadOnlyList<Option> Backdrops => new[]
     {
-        BackdropKind.Mica, BackdropKind.Acrylic, BackdropKind.None,
+        new Option(nameof(BackdropKind.Mica), T("Settings_Backdrop_Mica")),
+        new Option(nameof(BackdropKind.Acrylic), T("Settings_Backdrop_Acrylic")),
+        new Option(nameof(BackdropKind.None), T("Settings_Backdrop_None")),
     };
 
     public IReadOnlyList<ArchiveFormat> Formats { get; } = new[]
@@ -50,19 +54,42 @@ public partial class SettingsViewModel : ObservableObject
         ArchiveFormat.Zip, ArchiveFormat.TarGz, ArchiveFormat.TarBz2, ArchiveFormat.Tar,
     };
 
-    public IReadOnlyList<LanguageOption> Languages => new[]
+    public IReadOnlyList<Option> Languages => new[]
     {
-        new LanguageOption("system", T("Settings_Language_System")),
-        new LanguageOption("ru", T("Settings_Language_Russian")),
-        new LanguageOption("en", T("Settings_Language_English")),
+        new Option("system", T("Settings_Language_System")),
+        new Option("ru", T("Settings_Language_Russian")),
+        new Option("en", T("Settings_Language_English")),
     };
 
     public string Version => typeof(SettingsViewModel).Assembly.GetName().Version?.ToString() ?? "0.1.0";
 
-    partial void OnThemeChanged(ElementTheme value) => _settings.Theme = value;
-    partial void OnBackdropChanged(BackdropKind value) => _settings.Backdrop = value;
+    partial void OnThemeChanged(string value)
+    {
+        _settings.Theme = Enum.TryParse<ElementTheme>(value, out var theme) ? theme : ElementTheme.Default;
+    }
+
+    partial void OnBackdropChanged(string value)
+    {
+        _settings.Backdrop = Enum.TryParse<BackdropKind>(value, out var backdrop) ? backdrop : BackdropKind.Mica;
+    }
+
     partial void OnDefaultFormatChanged(ArchiveFormat value) => _settings.DefaultFormat = NormalizeWritableFormat(value);
+
     partial void OnLanguageChanged(string value) => _settings.Language = NormalizeLanguage(value);
+
+    private static string NormalizeTheme(ElementTheme value) => value switch
+    {
+        ElementTheme.Light => nameof(ElementTheme.Light),
+        ElementTheme.Dark => nameof(ElementTheme.Dark),
+        _ => nameof(ElementTheme.Default),
+    };
+
+    private static string NormalizeBackdrop(BackdropKind value) => value switch
+    {
+        BackdropKind.Acrylic => nameof(BackdropKind.Acrylic),
+        BackdropKind.None => nameof(BackdropKind.None),
+        _ => nameof(BackdropKind.Mica),
+    };
 
     private static string NormalizeLanguage(string? value)
     {

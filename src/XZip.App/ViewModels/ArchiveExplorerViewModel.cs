@@ -23,6 +23,7 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
 
     private readonly ArchiveService _service;
     private readonly ISettingsService _settings;
+    private readonly ITempFileService _tempFiles;
     private readonly ResourceLoader _resources = ResourceLoader.GetForViewIndependentUse();
     private ArchiveHandle? _handle;
     private List<ArchiveEntryViewModel> _allEntries = new();
@@ -58,6 +59,12 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private int _selectedCount;
 
+    [ObservableProperty]
+    private string _sortColumn = "Name";
+
+    [ObservableProperty]
+    private bool _sortAscending = true;
+
     private bool _archiveContainsEncryptedEntries;
     private string? _archivePassword;
     private PendingActionKind _pendingAction = PendingActionKind.None;
@@ -70,10 +77,11 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
     public bool IsEmpty => _handle is null;
     public bool HasSelection => SelectedCount > 0;
 
-    public ArchiveExplorerViewModel(ArchiveService service, ISettingsService settings)
+    public ArchiveExplorerViewModel(ArchiveService service, ISettingsService settings, ITempFileService tempFiles)
     {
         _service = service;
         _settings = settings;
+        _tempFiles = tempFiles;
     }
 
     [RelayCommand]
@@ -162,10 +170,10 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
             }
 
             _allEntries = list;
-            _archiveContainsEncryptedEntries = list.Any(e => e.IsEncrypted);
+            _archiveContainsEncryptedEntries = list.Any(e => e.IsEncrypted && !e.IsDirectory && e.Entry.Size > 0);
             if (_archiveContainsEncryptedEntries)
             {
-                var probe = list.FirstOrDefault(e => e.IsEncrypted && !e.IsDirectory);
+                var probe = list.FirstOrDefault(e => e.IsEncrypted && !e.IsDirectory && e.Entry.Size > 0);
                 if (probe is not null)
                 {
                     await using var stream = await _service.OpenEntryAsync(_handle, probe.Entry, CancellationToken.None);
@@ -337,14 +345,25 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
     partial void OnSelectedCountChanged(int value) => OnPropertyChanged(nameof(HasSelection));
 
+    private sealed class DirectoryAccumulator
+    {
+        public string Name { get; set; } = string.Empty;
+        public long Size { get; set; }
+        public long CompressedSize { get; set; }
+        public DateTime? LastModified { get; set; }
+        public bool IsEncrypted { get; set; }
+    }
+
     private void ApplyFilter()
     {
         VisibleEntries.Clear();
         var prefix = string.IsNullOrEmpty(CurrentFolder) ? string.Empty : CurrentFolder.TrimEnd('/') + "/";
         var search = SearchText?.Trim();
 
-        // Add directory entries that are direct children of CurrentFolder
-        var seenDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var dirs = new Dictionary<string, DirectoryAccumulator>(StringComparer.OrdinalIgnoreCase);
+        var dirOrder = new List<string>();
+        var files = new List<ArchiveEntryViewModel>();
+
         foreach (var e in _allEntries)
         {
             var path = e.Path.Replace('\\', '/').TrimStart('/');
@@ -356,27 +375,239 @@ public partial class ArchiveExplorerViewModel : ObservableObject, IDisposable
             if (slash >= 0)
             {
                 var dirName = rel[..slash];
-                if (!string.IsNullOrEmpty(search) &&
-                    !dirName.Contains(search, StringComparison.OrdinalIgnoreCase)) continue;
-                if (!seenDirs.Add(dirName)) continue;
-
-                var dummy = new ArchiveEntry
+                if (!dirs.TryGetValue(dirName, out var acc))
                 {
-                    Key = prefix + dirName + "/",
-                    FullPath = prefix + dirName + "/",
-                    Name = dirName,
-                    IsDirectory = true,
-                    IsEncrypted = false,
-                    Token = new object(),
-                };
-                VisibleEntries.Add(new ArchiveEntryViewModel(dummy));
+                    acc = new DirectoryAccumulator { Name = dirName };
+                    dirs[dirName] = acc;
+                    dirOrder.Add(dirName);
+                }
+
+                if (!e.IsDirectory)
+                {
+                    acc.Size += e.Entry.Size;
+                    acc.CompressedSize += e.Entry.CompressedSize;
+                }
+
+                if (e.IsEncrypted)
+                {
+                    acc.IsEncrypted = true;
+                }
+
+                if (e.Entry.LastModified is { } lm)
+                {
+                    if (acc.LastModified is null || lm > acc.LastModified)
+                    {
+                        acc.LastModified = lm;
+                    }
+                }
             }
-            else if (!e.IsDirectory)
+            else if (e.IsDirectory)
             {
-                if (!string.IsNullOrEmpty(search) &&
-                    !rel.Contains(search, StringComparison.OrdinalIgnoreCase)) continue;
-                VisibleEntries.Add(e);
+                var dirName = rel.TrimEnd('/');
+                if (string.IsNullOrEmpty(dirName)) continue;
+
+                if (!dirs.TryGetValue(dirName, out var acc))
+                {
+                    acc = new DirectoryAccumulator { Name = dirName };
+                    dirs[dirName] = acc;
+                    dirOrder.Add(dirName);
+                }
+
+                if (e.IsEncrypted)
+                {
+                    acc.IsEncrypted = true;
+                }
+
+                if (e.Entry.LastModified is { } lm)
+                {
+                    if (acc.LastModified is null || lm > acc.LastModified)
+                    {
+                        acc.LastModified = lm;
+                    }
+                }
             }
+            else
+            {
+                if (string.IsNullOrEmpty(search) ||
+                    rel.Contains(search, StringComparison.OrdinalIgnoreCase))
+                {
+                    files.Add(e);
+                }
+            }
+        }
+
+        var dirViewModels = new List<ArchiveEntryViewModel>();
+        foreach (var dirName in dirOrder)
+        {
+            if (!dirs.TryGetValue(dirName, out var dir)) continue;
+            if (!string.IsNullOrEmpty(search) &&
+                !dir.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var dummy = new ArchiveEntry
+            {
+                Key = prefix + dir.Name + "/",
+                FullPath = prefix + dir.Name + "/",
+                Name = dir.Name,
+                IsDirectory = true,
+                IsEncrypted = dir.IsEncrypted,
+                Size = dir.Size,
+                CompressedSize = dir.CompressedSize,
+                LastModified = dir.LastModified,
+                Token = new object(),
+            };
+            dirViewModels.Add(new ArchiveEntryViewModel(dummy));
+        }
+
+        foreach (var d in SortEntries(dirViewModels))
+        {
+            VisibleEntries.Add(d);
+        }
+
+        foreach (var f in SortEntries(files))
+        {
+            VisibleEntries.Add(f);
+        }
+    }
+
+    [RelayCommand]
+    public void SortBy(string column)
+    {
+        if (string.Equals(SortColumn, column, StringComparison.OrdinalIgnoreCase))
+        {
+            SortAscending = !SortAscending;
+        }
+        else
+        {
+            SortColumn = column;
+            SortAscending = true;
+        }
+        ApplyFilter();
+    }
+
+    private IEnumerable<ArchiveEntryViewModel> SortEntries(IEnumerable<ArchiveEntryViewModel> source)
+    {
+        return (SortColumn.ToLowerInvariant(), SortAscending) switch
+        {
+            ("size", true) => source.OrderBy(e => e.Entry.Size),
+            ("size", false) => source.OrderByDescending(e => e.Entry.Size),
+            ("compressed", true) => source.OrderBy(e => e.Entry.CompressedSize),
+            ("compressed", false) => source.OrderByDescending(e => e.Entry.CompressedSize),
+            ("ratio", true) => source.OrderBy(e => e.Entry.CompressionRatio),
+            ("ratio", false) => source.OrderByDescending(e => e.Entry.CompressionRatio),
+            ("modified", true) => source.OrderBy(e => e.Entry.LastModified ?? DateTime.MinValue),
+            ("modified", false) => source.OrderByDescending(e => e.Entry.LastModified ?? DateTime.MinValue),
+            ("crc32", true) => source.OrderBy(e => e.Entry.Crc32 ?? 0),
+            ("crc32", false) => source.OrderByDescending(e => e.Entry.Crc32 ?? 0),
+            ("name", false) => source.OrderByDescending(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
+            _ => source.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase),
+        };
+    }
+
+    public async Task<string?> ExtractTempFileForOpeningAsync(ArchiveEntryViewModel vm, CancellationToken ct = default)
+    {
+        if (_handle is null || vm.IsDirectory) return null;
+        var tempFolder = Path.Combine(Path.GetTempPath(), "XZip", "open-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(tempFolder);
+        var targetFile = Path.Combine(tempFolder, vm.Name);
+
+        await using var src = await OpenEntryStreamAsync(vm, ct);
+        if (src is null) return null;
+
+        await using (var dst = File.Create(targetFile))
+        {
+            await src.CopyToAsync(dst, ct);
+        }
+
+        return targetFile;
+    }
+
+    public async Task UpdateSingleFileAsync(string localFilePath, string archiveEntryPath, CancellationToken ct = default)
+    {
+        if (_handle is null || string.IsNullOrEmpty(ArchivePath)) return;
+        var item = SourceItem.FromFile(localFilePath, archiveEntryPath);
+        await _service.AddFilesAsync(_handle, new[] { item }, ct);
+        await OpenAsync(ArchivePath);
+    }
+
+    public async Task DeleteEntriesAsync(IEnumerable<ArchiveEntryViewModel> entries, CancellationToken ct = default)
+    {
+        if (_handle is null || string.IsNullOrEmpty(ArchivePath)) return;
+        var keys = entries.Select(e => e.Path).Where(p => !string.IsNullOrEmpty(p)).ToList();
+        if (keys.Count == 0) return;
+
+        IsBusy = true;
+        StatusText = T("ArchiveExplorer_ContextMenu_Delete");
+        try
+        {
+            await _service.DeleteEntriesAsync(_handle, keys, ct);
+            await OpenAsync(ArchivePath);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task AddFilesToArchiveAsync(IEnumerable<string> paths, CancellationToken ct = default)
+    {
+        if (_handle is null || string.IsNullOrEmpty(ArchivePath)) return;
+        var items = new List<SourceItem>();
+        var prefix = string.IsNullOrEmpty(CurrentFolder) ? string.Empty : CurrentFolder.TrimEnd('/') + "/";
+
+        foreach (var p in paths)
+        {
+            if (File.Exists(p))
+            {
+                var name = Path.GetFileName(p);
+                items.Add(SourceItem.FromFile(p, prefix + name));
+            }
+            else if (Directory.Exists(p))
+            {
+                var dirName = Path.GetFileName(p.TrimEnd(Path.DirectorySeparatorChar));
+                items.Add(SourceItem.FromDirectory(p, prefix + dirName));
+                foreach (var f in Directory.EnumerateFiles(p, "*", SearchOption.AllDirectories))
+                {
+                    var rel = Path.GetRelativePath(p, f);
+                    items.Add(SourceItem.FromFile(f, prefix + dirName + "/" + rel.Replace('\\', '/')));
+                }
+            }
+        }
+
+        if (items.Count == 0) return;
+
+        IsBusy = true;
+        StatusText = T("ArchiveExplorer_AddFilesText");
+        try
+        {
+            await _service.AddFilesAsync(_handle, items, ct);
+            await OpenAsync(ArchivePath);
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"{T("Status_ErrorPrefix")}: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<ArchiveTestResult?> TestArchiveAsync(CancellationToken ct = default)
+    {
+        if (_handle is null) return null;
+        IsBusy = true;
+        StatusText = T("ArchiveExplorer_TestText");
+        try
+        {
+            return await _service.TestArchiveAsync(_handle, ct);
+        }
+        finally
+        {
+            IsBusy = false;
+            StatusText = T("Status_Done");
         }
     }
 

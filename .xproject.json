@@ -1,0 +1,19 @@
+{
+  "name": "XZip",
+  "displayName": "XZip Explorer Shell",
+  "category": "x-projects",
+  "description": "Высокоскоростная C++ утилита и контекстное расширение Windows Explorer для архивов",
+  "stack": "C++ / Win32 ShellExt",
+  "tags": [
+    "C++",
+    "Win32",
+    "Compression",
+    "Archiver"
+  ],
+  "scripts": {
+    "start": "msbuild XZip.sln"
+  },
+  "preview": {
+    "icon": "archive"
+  }
+}

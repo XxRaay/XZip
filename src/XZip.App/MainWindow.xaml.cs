@@ -101,6 +101,7 @@ public sealed partial class MainWindow : WindowEx
         SystemBackdrop = kind switch
         {
             BackdropKind.Mica when MicaController.IsSupported() => new MicaBackdrop { Kind = MicaKind.Base },
+            BackdropKind.Mica when DesktopAcrylicController.IsSupported() => new DesktopAcrylicBackdrop(),
             BackdropKind.Acrylic when DesktopAcrylicController.IsSupported() => new DesktopAcrylicBackdrop(),
             _ => null,
         };

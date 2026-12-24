@@ -26,7 +26,9 @@
                         <TextBlock x:Uid="Settings_ThemeLabel" Grid.Column="0" VerticalAlignment="Center" />
                         <ComboBox Grid.Column="1" MinWidth="180"
                                   ItemsSource="{x:Bind ViewModel.Themes}"
-                                  SelectedItem="{x:Bind ViewModel.Theme, Mode=TwoWay}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{x:Bind ViewModel.Theme, Mode=TwoWay}"
                                   SelectionChanged="Theme_SelectionChanged" />
                     </Grid>
 
@@ -38,7 +40,9 @@
                         <TextBlock x:Uid="Settings_BackdropLabel" Grid.Column="0" VerticalAlignment="Center" />
                         <ComboBox Grid.Column="1" MinWidth="180"
                                   ItemsSource="{x:Bind ViewModel.Backdrops}"
-                                  SelectedItem="{x:Bind ViewModel.Backdrop, Mode=TwoWay}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{x:Bind ViewModel.Backdrop, Mode=TwoWay}"
                                   SelectionChanged="Backdrop_SelectionChanged" />
                     </Grid>
                 </StackPanel>

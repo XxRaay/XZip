@@ -85,6 +85,7 @@
 {0}</value></data>
   <data name="Dialog_ExtractDone_Selected_Message"><value>Selected items extracted to:
 {0}</value></data>
+  <data name="Dialog_OpenFolder"><value>Open folder</value></data>
   <data name="Dialog_ExtractError_Title"><value>Extraction error</value></data>
   <data name="MainWindow.Title"><value>XZip</value></data>
   <data name="MainWindow_AppTitle.Text"><value>XZip</value></data>
@@ -154,6 +155,37 @@
   <data name="Preview_ImageTooLarge"><value>Image is too large ({0})</value></data>
   <data name="Preview_BinaryHead"><value>Binary file — showing first {0}</value></data>
   <data name="Status_ItemsSummary"><value>{0} items · {1}</value></data>
+  <data name="ArchiveExplorer_AddFilesText.Text"><value>Add</value></data>
+  <data name="ArchiveExplorer_DeleteText.Text"><value>Delete</value></data>
+  <data name="ArchiveExplorer_TestText.Text"><value>Test</value></data>
+  <data name="ArchiveExplorer_HeaderCrc32.Text"><value>CRC32</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Open.Text"><value>Open</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Extract.Text"><value>Extract…</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Delete.Text"><value>Delete</value></data>
+  <data name="ArchiveExplorer_ContextMenu_CopyPath.Text"><value>Copy Path</value></data>
+  <data name="ArchiveExplorer_ContextMenu_Properties.Text"><value>Properties &amp; CRC32</value></data>
+  <data name="Dialog_Delete_Title"><value>Delete Items</value></data>
+  <data name="Dialog_Delete_Message"><value>Delete selected {0} item(s) from the archive?</value></data>
+  <data name="Dialog_Test_Title"><value>Archive Integrity Test</value></data>
+  <data name="Dialog_Test_Success"><value>Test succeeded! All {0} items are intact and checksums match.</value></data>
+  <data name="Dialog_Test_Failed"><value>Verification detected errors in {0} items:\n{1}</value></data>
+  <data name="Dialog_FileModified_Title"><value>File Modified</value></data>
+  <data name="Dialog_FileModified_Message"><value>File '{0}' was modified in an external program. Update it in the archive?</value></data>
+  <data name="Dialog_UpdateArchive"><value>Update</value></data>
+  <data name="Dialog_Yes"><value>Yes</value></data>
+  <data name="Dialog_No"><value>No</value></data>
   <data name="Dialog_Ok"><value>OK</value></data>
   <data name="Dialog_Cancel"><value>Cancel</value></data>
+  <data name="ExtractWindow_Title"><value>Extracting archive</value></data>
+  <data name="ExtractWindow_DestinationPrefix"><value>To: {0}</value></data>
+  <data name="ExtractWindow_Preparing"><value>Preparing…</value></data>
+  <data name="ExtractWindow_Paused"><value>Paused</value></data>
+  <data name="ExtractWindow_PauseButton"><value>Pause</value></data>
+  <data name="ExtractWindow_ResumeButton"><value>Resume</value></data>
+  <data name="ExtractWindow_Done"><value>Done</value></data>
+  <data name="ExtractWindow_ItemsStat"><value>Items: {0} / {1}</value></data>
+  <data name="ExtractWindow_SpeedStat"><value>Speed: {0}/s</value></data>
+  <data name="ExtractWindow_EtaStat"><value>Remaining: {0}</value></data>
+  <data name="ExtractWindow_PasswordRequired"><value>Archive is password-protected. Enter password:</value></data>
+  <data name="ExtractWindow_UnlockButton"><value>Continue</value></data>
 </root>
