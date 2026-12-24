@@ -45,11 +45,14 @@ jobs:
           }
           if (-not $version) {
             [xml]$props = Get-Content (Join-Path $PWD "Directory.Build.props")
-            $version = [string]$props.Project.PropertyGroup.Version
+            # There are multiple PropertyGroups (some without Version), so pick
+            # the single non-empty Version value instead of stringifying the array.
+            $version = @($props.Project.PropertyGroup.Version) | Where-Object { $_ } | Select-Object -First 1
           }
           if ("${{ inputs.version }}") {
             $version = "${{ inputs.version }}".TrimStart("v", "V")
           }
+          $version = ([string]$version).Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+') {
             throw "Resolved version '$version' is not semver-like (x.y.z)"
           }
